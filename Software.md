@@ -50,7 +50,7 @@ void loop(){
 ```
 What the code above does is, every 100 steps, the period of the motor will be increased by 100. You'll observe that the speed of the motor will slow down after 100 steps, which is what we expect.
 
-***
+### Ramping up/down motor to change the speed
 Now let's assume the following code
 ```c
 int i;
@@ -70,6 +70,7 @@ The above code is somewhat similar to the previous code, except that now the per
 To overcome the issue, the period must ramp up or down to the desired period instead of directly assign the new period. The example of ramping down the period is shown below with the initial period is 300, and the required period is 20.
 
 ```c
+#define RAMP_RATE 2
 int period;
 void rampMotorTo(int delayValue){
     while(period > delayValue){
@@ -85,6 +86,34 @@ void loop(){
         delay(period);
     }
     rampMotorTo(20);
+    for(i=0; i<100; i++){
+        pulseMotor();
+        delay(period);
+    }
+}
+```
+### Ramping up linearly
+Now there's 1 more thing that we haven't consider. The way we increase our motor frequency is by adding the `RAMP_RATE` linearly, that also means that the frequency of the motor is increasing exponentially since `f = 1 / t`. If you decrease the ramp rate, it's easier to observe that the acceleration is not constant throughout the ramping of the motor. This will cause a problem when the ramp rate is high, the similar problem that we discussed earlier will happen since the sudden change of frequency of the motor is happening. The solution for this will be increasing the period exponentially so that the frequency is increasing linearly. The example below shows how to increase the period exponentially. 
+
+```c
+#define RAMP_RATE 2
+int period;
+void rampMotorExp(int delayValue){
+    uint32_t initialDelay = 72000000 / (ACCELERATION * period);
+    while(period > delayValue){
+        pulseMotor();
+        delay(period);
+        initialDelay += RAMP_RATE;
+        period = 72000000 / (ACCELERATION * initialDelay);
+    }
+}
+void loop(){
+    period = 300;
+    for(i=0; i<100; i++){
+        pulseMotor();
+        delay(period);
+    }
+    rampMotorExp(20);
     for(i=0; i<100; i++){
         pulseMotor();
         delay(period);
